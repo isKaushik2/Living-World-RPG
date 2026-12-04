@@ -1,69 +1,53 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+import PhaserGame from "@/game/PhaserGame";
+import { snapshotsEqual } from "@/game/debug/npcDebug";
+import type { NpcDebugSnapshot } from "@/game/debug/npcDebug";
+import type {
+  ConversationChoice,
+  ConversationChoiceSender,
+  ConversationView,
+} from "@/game/interaction/conversationView";
+import ConversationPanel from "./ConversationPanel";
+import NpcDebugPanel from "./NpcDebugPanel";
 
 export default function Home() {
+  const [npcSnapshot, setNpcSnapshot] = useState<NpcDebugSnapshot | null>(null);
+
+  const [conversation, setConversation] = useState<ConversationView | null>(
+    null,
+  );
+  const choiceSender = useRef<ConversationChoiceSender | null>(null);
+  const handleChoice = useCallback((choice: ConversationChoice) => {
+    choiceSender.current?.(choice);
+  }, []);
+
+  // The scene re-sends its snapshot every few hundred ms. Returning the
+  // previous object when nothing changed makes React skip the re-render.
+  const handleNpcSnapshot = useCallback((next: NpcDebugSnapshot) => {
+    setNpcSnapshot((previous) =>
+      snapshotsEqual(previous, next) ? previous : next,
+    );
+  }, []);
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main>
+      <h1>Living World RPG</h1>
+
+      <p>Welcome to our living world.</p>
+
+      <div className="game-layout">
+        <div className="game-column">
+          <PhaserGame
+            onNpcDebugSnapshot={handleNpcSnapshot}
+            onConversationView={setConversation}
+            choiceSender={choiceSender}
+          />
+          <ConversationPanel view={conversation} onChoice={handleChoice} />
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        <NpcDebugPanel snapshot={npcSnapshot} />
+      </div>
+    </main>
   );
 }
